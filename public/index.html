@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mi tiendita de premios</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eaf6ff;--card:#fff;--ink:#1d2350;--rosa:#d6186f;--sol:#ffd23f;--line:#bcd8ee;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#141833;--card:#222852;--ink:#f2f3ff;--line:#3d4580}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#141833;--card:#222852;--ink:#f2f3ff;--line:#3d4580}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 "Baloo 2",system-ui,sans-serif}
+.toldo{height:34px;background:repeating-linear-gradient(90deg,var(--rosa) 0 40px,#fff 40px 80px);-webkit-mask:radial-gradient(20px at 20px 14px,#000 98%,#0000) 0 0/40px 100%,linear-gradient(#000 0 0) top/100% 15px no-repeat}
+main{max-width:640px;margin:auto;padding:12px 16px 40px}h1{font-size:28px;margin:4px 0}h2{font-size:21px;margin:20px 0 8px}
+.saldo{background:var(--sol);color:#1d2350;border-radius:24px;text-align:center;padding:10px;font-size:20px}.saldo b{display:block;font-size:64px;line-height:1.1}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+button,input{font:inherit;border-radius:12px;border:2px solid var(--line);padding:8px 12px;background:var(--card);color:var(--ink)}
+button{cursor:pointer;font-weight:800}button.on,button.p{background:var(--rosa);border-color:var(--rosa);color:#fff}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sol)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}
+.prod{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px;text-align:center;display:flex;flex-direction:column;gap:6px}.prod i{font-size:46px;font-style:normal}.prod button{margin-top:auto}
+.fila{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--card);border-radius:14px;padding:10px;margin-bottom:8px}.fila span{flex:1;min-width:130px;overflow-wrap:anywhere}
+form{display:flex;flex-wrap:wrap;gap:8px}form input{flex:1;min-width:0}form .n{flex:0 0 90px}
+#msg{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:12px;border-radius:14px;text-align:center}#msg:empty{display:none}
+</style>
+</head>
+<body>
+<div class="toldo"></div>
+<main><h1>Mi tiendita de premios</h1><div id="app">Abriendo la tiendita…</div></main>
+<div id="msg" role="status"></div>
+<script>
+let S=null,pin="",clave="",padre=false,tab="tienda",armado="",ocupado=false,version=0,t;
+try{clave=localStorage.getItem("clave")||""}catch{}
+const $=s=>document.querySelector(s);
+const h=x=>String(x??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function aviso(m){$("#msg").textContent=m;clearTimeout(t);t=setTimeout(()=>$("#msg").textContent="",3500)}
+async function api(ruta,cuerpo,p=pin){
+ const r=await fetch("/api/"+ruta,{method:cuerpo?"POST":"GET",headers:{"x-clave":encodeURIComponent(clave),"x-pin":encodeURIComponent(p)},body:cuerpo&&JSON.stringify(cuerpo)});
+ const d=await r.json();if(!r.ok)throw Object.assign(new Error(d.error),{c:r.status});return d}
+async function guardar(cuerpo,ok){
+ if(ocupado)return;ocupado=true;version++;
+ try{S=await api("accion",cuerpo);aviso(ok)}catch(e){aviso(e.c?e.message:"Sin conexión. Revisa si se guardó.")}
+ ocupado=false;pintar()}
+function entrada(){$("#app").innerHTML='<h2>Clave de la familia</h2><form data-f="clave"><input name="clave" type="password" aria-label="Clave" required><button class="p">Abrir tienda</button></form>'}
+async function cargar(){const v=version;try{const d=await api("estado",null,"");if(v!==version)return;const cambio=JSON.stringify(d)!==JSON.stringify(S);S=d;if(cambio&&!document.activeElement.matches("input"))pintar()}catch(e){if(e.c==401){S=null;entrada()}aviso(e.c?e.message:"Conectando…")}}
+const btn=(a,id,txt,c="",off="")=>`<button type="button" class="${c}" data-a="${a}" data-id="${h(id)}" ${off}>${armado==a+id?"¿Segura/o? Toca otra vez":txt}</button>`;
+const hist=()=>S.historial.map(x=>`<div class="fila"><span>${h(x.txt)}<br><small>${new Date(x.f).toLocaleString("es-MX",{dateStyle:"medium",timeStyle:"short"})}</small></span><b>${x.p>0?"+":""}${h(x.p)}</b></div>`).join("")||"<p>Aún no hay movimientos. Gana tus primeros puntos ayudando en casa.</p>";
+function editor(k,titulo){return `<h2>${titulo}</h2>`+S[k].map(x=>`<div class="fila"><span>${h(x.e||"")} ${h(x.n)}: <b>${h(x.v)} pts</b></span>${btn("edit-"+k,x.id,"Editar")}${btn("borra-"+k,x.id,"Borrar")}</div>`).join("")+
+`<h2 id="ft">Agregar</h2><form data-f="${k}"><input type="hidden" name="id">${k=="productos"?'<input class="n" name="e" placeholder="Emoji" aria-label="Emoji" maxlength="8">':""}<input name="n" placeholder="Nombre" aria-label="Nombre" required maxlength="60"><input class="n" name="v" type="number" min="1" max="100000" placeholder="Puntos" aria-label="Puntos" required><button class="p">Guardar</button></form>`}
+function pintar(){
+ const tabs=padre?[["dar","Dar puntos"],["actividades","Actividades"],["productos","Productos"],["historial","Historial"],["salir","Salir"]]:[["tienda","Tienda"],["ganar","Cómo ganar"],["historial","Mis movimientos"],["papas","🔒 Papás"]];
+ let c="";
+ if(tab=="tienda")c=`<div class="grid">${S.productos.map(p=>`<div class="prod"><i>${h(p.e||"🎁")}</i><span>${h(p.n)}</span><b>${h(p.v)} pts</b>${btn("compra",p.id,S.puntos>=p.v?"Comprar":"Faltan "+(p.v-S.puntos),"p",S.puntos>=p.v?"":"disabled")}</div>`).join("")}</div>`+
+  (S.pendientes.length?"<h2>Por recibir</h2>"+S.pendientes.map(x=>`<div class="fila"><span>${h(x.e)} ${h(x.n)}</span>Pídelo a mamá o papá</div>`).join(""):"");
+ if(tab=="ganar")c=S.actividades.map(a=>`<div class="fila"><span>${h(a.n)}</span><b>+${h(a.v)} pts</b></div>`).join("");
+ if(tab=="historial")c=hist();
+ if(tab=="papas")c=`<h2>PIN de papás</h2><form data-f="pin"><input name="pin" type="password" aria-label="PIN" required autocomplete="off"><button class="p">Entrar</button></form>`;
+ if(tab=="dar")c=(S.pendientes.length?"<h2>Premios por entregar</h2>"+S.pendientes.map(x=>`<div class="fila"><span>${h(x.e)} ${h(x.n)}</span>${btn("entrega",x.id,"Entregado","p")}${btn("cancela",x.id,"Cancelar y devolver")}</div>`).join(""):"")+
+  "<h2>¿Qué hizo hoy?</h2>"+S.actividades.map(a=>`<div class="fila"><span>${h(a.n)}</span>${btn("gana",a.id,"+"+h(a.v)+" pts","p")}</div>`).join("")+
+  `<h2>Ajuste manual</h2><form data-f="ajuste"><input name="n" placeholder="Motivo" aria-label="Motivo" required maxlength="60"><input class="n" name="v" type="number" placeholder="+ o -" aria-label="Puntos" required><button class="p">Aplicar</button></form>`;
+ if(tab=="actividades")c=editor(tab,"Actividades");
+ if(tab=="productos")c=editor(tab,"Productos de la tienda");
+ $("#app").innerHTML=`<div class="saldo">${padre?"Puntos de nuestra hija":"Tienes"}<b>${h(S.puntos)}</b>puntos</div><nav>${tabs.map(([k,n])=>`<button data-tab="${k}" class="${tab==k?"on":""}">${n}</button>`).join("")}</nav>${c}`}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b||!S)return;
+ const {tab:k,a,id}=b.dataset;
+ if(k){armado="";if(k=="salir"){padre=false;pin="";tab="tienda"}else tab=k;return pintar()}
+ if(!a)return;
+ const [op,lista]=a.split("-");
+ if(op=="edit"){const x=S[lista].find(i=>i.id==id),f=$("form");if(!x)return;for(const n of ["id","n","v","e"])if(f[n])f[n].value=x[n]||"";$("#ft").textContent="Editar";f.n.focus();return}
+ if(["compra","borra","cancela"].includes(op)&&armado!=a+id){armado=a+id;return pintar()}
+ armado="";
+ if(op=="borra")guardar({op,lista,id},"Borrado");
+ else guardar({op,id,visto:S.productos.find(i=>i.id==id)?.v},op=="compra"?"🎉 ¡Comprado! Pídelo a mamá o papá":"Listo")});
+document.addEventListener("submit",async e=>{
+ e.preventDefault();const f=e.target,k=f.dataset.f,v=Object.fromEntries(new FormData(f));
+ if(k=="clave"){clave=v.clave;try{S=await api("estado",null,"");try{localStorage.setItem("clave",clave)}catch{}pintar()}catch(x){aviso(x.message)}return}
+ if(k=="pin"){try{S=await api("estado",null,v.pin);pin=v.pin;padre=true;tab="dar";pintar()}catch(x){aviso(x.message)}return}
+ guardar(k=="ajuste"?{op:"ajuste",...v}:{op:"guarda",lista:k,...v},"Guardado")});
+if(clave)cargar();else entrada();
+setInterval(()=>{if(clave&&S&&!ocupado)cargar()},8000);
+</script>
+</body>
+</html>

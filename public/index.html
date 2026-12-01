@@ -46,12 +46,12 @@ function entrada(){$("#app").innerHTML='<h2>Clave de la familia</h2><form data-f
 async function cargar(){const v=version;try{const d=await api("estado",null,"");if(v!==version)return;const cambio=JSON.stringify(d)!==JSON.stringify(S);S=d;if(cambio&&!document.activeElement.matches("input"))pintar()}catch(e){if(e.c==401){S=null;entrada()}aviso(e.c?e.message:"Conectando…")}}
 const btn=(a,id,txt,c="",off="")=>`<button type="button" class="${c}" data-a="${a}" data-id="${h(id)}" ${off}>${armado==a+id?"¿Segura/o? Toca otra vez":txt}</button>`;
 const hist=()=>S.historial.map(x=>`<div class="fila"><span>${h(x.txt)}<br><small>${new Date(x.f).toLocaleString("es-MX",{dateStyle:"medium",timeStyle:"short"})}</small></span><b>${x.p>0?"+":""}${h(x.p)}</b></div>`).join("")||"<p>Aún no hay movimientos. Gana tus primeros puntos ayudando en casa.</p>";
-function editor(k,titulo){return `<h2>${titulo}</h2>`+S[k].map(x=>`<div class="fila"><span>${h(x.e||"")} ${h(x.n)}: <b>${h(x.v)} pts</b></span>${btn("edit-"+k,x.id,"Editar")}${btn("borra-"+k,x.id,"Borrar")}</div>`).join("")+
-`<h2 id="ft">Agregar</h2><form data-f="${k}"><input type="hidden" name="id">${k=="productos"?'<input class="n" name="e" placeholder="Emoji" aria-label="Emoji" maxlength="8">':""}<input name="n" placeholder="Nombre" aria-label="Nombre" required maxlength="60"><input class="n" name="v" type="number" min="1" max="100000" placeholder="Puntos" aria-label="Puntos" required><button class="p">Guardar</button></form>`}
+function editor(k,titulo){return `<h2>${titulo}</h2>`+S[k].map(x=>`<div class="fila"><span>${h(x.e||"")} ${h(x.n)}: <b>${h(x.v)} pts</b>${k=="productos"?`<br>Inventario: ${h(x.s||0)} pzas${x.s>0?(x.s<3?" ⚠️ Quedan pocas":""):" ❌ Agotado"}`:""}</span>${btn("edit-"+k,x.id,"Editar")}${btn("borra-"+k,x.id,"Borrar")}</div>`).join("")+
+`<h2 id="ft">Agregar</h2><form data-f="${k}"><input type="hidden" name="id">${k=="productos"?'<input class="n" name="e" placeholder="Emoji" aria-label="Emoji" maxlength="8">':""}<input name="n" placeholder="Nombre" aria-label="Nombre" required maxlength="60"><input class="n" name="v" type="number" min="1" max="100000" placeholder="Puntos" aria-label="Puntos" required>${k=="productos"?'<input class="n" name="s" type="number" min="0" max="10000" placeholder="Piezas" aria-label="Piezas en inventario" required>':""}<button class="p">Guardar</button></form>`}
 function pintar(){
- const tabs=padre?[["dar","Dar puntos"],["actividades","Actividades"],["productos","Productos"],["historial","Historial"],["salir","Salir"]]:[["tienda","Tienda"],["ganar","Cómo ganar"],["historial","Mis movimientos"],["papas","🔒 Papás"]];
+ const tabs=padre?[["dar","Dar puntos"],["actividades","Actividades"],["productos","Inventario"],["historial","Historial"],["salir","Salir"]]:[["tienda","Tienda"],["ganar","Cómo ganar"],["historial","Mis movimientos"],["papas","🔒 Papás"]];
  let c="";
- if(tab=="tienda")c=`<div class="grid">${S.productos.map(p=>`<div class="prod"><i>${h(p.e||"🎁")}</i><span>${h(p.n)}</span><b>${h(p.v)} pts</b>${btn("compra",p.id,S.puntos>=p.v?"Comprar":"Faltan "+(p.v-S.puntos),"p",S.puntos>=p.v?"":"disabled")}</div>`).join("")}</div>`+
+ if(tab=="tienda")c=`<div class="grid">${S.productos.map(p=>`<div class="prod"><i>${h(p.e||"🎁")}</i><span>${h(p.n)}</span><b>${h(p.v)} pts</b><small>${p.s>0?"Quedan "+h(p.s):"Agotado"}</small>${btn("compra",p.id,!(p.s>0)?"Agotado":S.puntos>=p.v?"Comprar":"Faltan "+(p.v-S.puntos),"p",p.s>0&&S.puntos>=p.v?"":"disabled")}</div>`).join("")}</div>`+
   (S.pendientes.length?"<h2>Por recibir</h2>"+S.pendientes.map(x=>`<div class="fila"><span>${h(x.e)} ${h(x.n)}</span>Pídelo a mamá o papá</div>`).join(""):"");
  if(tab=="ganar")c=S.actividades.map(a=>`<div class="fila"><span>${h(a.n)}</span><b>+${h(a.v)} pts</b></div>`).join("");
  if(tab=="historial")c=hist();
@@ -60,7 +60,7 @@ function pintar(){
   "<h2>¿Qué hizo hoy?</h2>"+S.actividades.map(a=>`<div class="fila"><span>${h(a.n)}</span>${btn("gana",a.id,"+"+h(a.v)+" pts","p")}</div>`).join("")+
   `<h2>Ajuste manual</h2><form data-f="ajuste"><input name="n" placeholder="Motivo" aria-label="Motivo" required maxlength="60"><input class="n" name="v" type="number" placeholder="+ o -" aria-label="Puntos" required><button class="p">Aplicar</button></form>`;
  if(tab=="actividades")c=editor(tab,"Actividades");
- if(tab=="productos")c=editor(tab,"Productos de la tienda");
+ if(tab=="productos")c=editor(tab,"Inventario y productos");
  $("#app").innerHTML=`<div class="saldo">${padre?"Puntos de nuestra hija":"Tienes"}<b>${h(S.puntos)}</b>puntos</div><nav>${tabs.map(([k,n])=>`<button data-tab="${k}" class="${tab==k?"on":""}">${n}</button>`).join("")}</nav>${c}`}
 document.addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b||!S)return;
@@ -68,7 +68,7 @@ document.addEventListener("click",e=>{
  if(k){armado="";if(k=="salir"){padre=false;pin="";tab="tienda"}else tab=k;return pintar()}
  if(!a)return;
  const [op,lista]=a.split("-");
- if(op=="edit"){const x=S[lista].find(i=>i.id==id),f=$("form");if(!x)return;for(const n of ["id","n","v","e"])if(f[n])f[n].value=x[n]||"";$("#ft").textContent="Editar";f.n.focus();return}
+ if(op=="edit"){const x=S[lista].find(i=>i.id==id),f=$("form");if(!x)return;for(const n of ["id","n","v","e","s"])if(f[n])f[n].value=x[n]??"";$("#ft").textContent="Editar";f.n.focus();return}
  if(["compra","borra","cancela"].includes(op)&&armado!=a+id){armado=a+id;return pintar()}
  armado="";
  if(op=="borra")guardar({op,lista,id},"Borrado");

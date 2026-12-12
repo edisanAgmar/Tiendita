@@ -17,6 +17,7 @@ function aplicar(d,{op,id,lista,n,v,e,s,visto},papa){
  if(op==="compra"){const x=busca("productos");if(x.v!==visto)fail("El precio cambió, revísalo");if(!(x.s>0))fail("Producto agotado");if(d.puntos<x.v)fail("Todavía no te alcanza");x.s--;d.puntos-=x.v;d.pendientes.push({id:crypto.randomUUID(),pid:x.id,n:x.n,v:x.v,e:x.e});anota("Compra: "+x.n,-x.v)}
  else if(op==="gana"){const x=busca("actividades");d.puntos+=x.v;anota(x.n,x.v)}
  else if(op==="entrega"||op==="cancela"){const x=busca("pendientes");d.pendientes=d.pendientes.filter(i=>i!==x);if(op==="cancela"){const p=d.productos.find(i=>i.id===x.pid);if(p)p.s=(p.s||0)+1;d.puntos+=x.v;anota("Devolución: "+x.n,x.v)}}
+ else if(op==="tema"){if(!["normal","navidad","sanvalentin","halloween","muertos","ninos","cumple"].includes(id))fail("Tema no válido");d.tema=id}
  else if(op==="ajuste"){if(!nombre||!num||Math.abs(num)>100000)fail("Datos no válidos");if(d.puntos+num<0)fail("No puede quedar en negativo");d.puntos+=num;anota(nombre,num)}
  else if((op==="borra"||op==="guarda")&&["productos","actividades"].includes(lista)){
   if(op==="borra"){d[lista]=d[lista].filter(i=>i.id!==id);return}

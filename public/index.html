@@ -10,7 +10,7 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#141833;--card:#222852;--ink:#f2f3ff;--line:#3d4580}}
 :root[data-theme=dark]{color-scheme:dark;--bg:#141833;--card:#222852;--ink:#f2f3ff;--line:#3d4580}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 "Baloo 2",system-ui,sans-serif}
-.toldo{height:34px;background:repeating-linear-gradient(90deg,var(--rosa) 0 40px,#fff 40px 80px);-webkit-mask:radial-gradient(20px at 20px 14px,#000 98%,#0000) 0 0/40px 100%,linear-gradient(#000 0 0) top/100% 15px no-repeat}
+.toldo{height:34px;background:repeating-linear-gradient(90deg,var(--rosa) 0 40px,var(--toldo2,#fff) 40px 80px);-webkit-mask:radial-gradient(20px at 20px 14px,#000 98%,#0000) 0 0/40px 100%,linear-gradient(#000 0 0) top/100% 15px no-repeat}
 main{max-width:640px;margin:auto;padding:12px 16px 40px}h1{font-size:28px;margin:4px 0}h2{font-size:21px;margin:20px 0 8px}
 .saldo{background:var(--sol);color:#1d2350;border-radius:24px;text-align:center;padding:10px;font-size:20px}.saldo b{display:block;font-size:64px;line-height:1.1}
 nav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
@@ -22,15 +22,23 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sol)}
 .fila{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--card);border-radius:14px;padding:10px;margin-bottom:8px}.fila span{flex:1;min-width:130px;overflow-wrap:anywhere}
 form{display:flex;flex-wrap:wrap;gap:8px}form input{flex:1;min-width:0}form .n{flex:0 0 90px}
 #msg{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:12px;border-radius:14px;text-align:center}#msg:empty{display:none}
+:root[data-tema=navidad]{color-scheme:light;--bg:#f1faf2;--card:#fff;--ink:#12351f;--line:#a9d3b0;--rosa:#c1121f;--sol:#ffd23f;--toldo2:#1b7a3a}
+:root[data-tema=sanvalentin]{color-scheme:light;--bg:#fff0f4;--card:#fff;--ink:#4a1230;--line:#f5b3c6;--rosa:#d81b60;--sol:#ffc2d4;--toldo2:#fff}
+:root[data-tema=halloween]{color-scheme:dark;--bg:#1c1230;--card:#2c1f45;--ink:#fff0e0;--line:#5a3d8a;--rosa:#c44f00;--sol:#ffa733;--toldo2:#2c1f45}
+:root[data-tema=muertos]{color-scheme:light;--bg:#fff4e0;--card:#fff;--ink:#3b1f4a;--line:#f0c27a;--rosa:#c2410c;--sol:#ffb703;--toldo2:#7b2cbf}
+:root[data-tema=ninos]{color-scheme:light;--bg:#fff9e6;--card:#fff;--ink:#1d2350;--line:#bfe3f5;--rosa:#0077b6;--sol:#ff9f1c;--toldo2:#ffd23f}
+:root[data-tema=cumple]{color-scheme:light;--bg:#f8f0ff;--card:#fff;--ink:#2d1b4e;--line:#dcc6f0;--rosa:#8e44ad;--sol:#ffd23f;--toldo2:#fff}
+#deco{text-align:center;font-size:26px;letter-spacing:6px;overflow:hidden;white-space:nowrap;padding:4px 0}#deco:empty{display:none}
 </style>
 </head>
 <body>
-<div class="toldo"></div>
-<main><h1>Mi tiendita de premios</h1><div id="app">Abriendo la tiendita…</div></main>
+<div class="toldo"></div><div id="deco" aria-hidden="true"></div>
+<main><h1 id="tit">Mi tiendita de premios</h1><div id="app">Abriendo la tiendita…</div></main>
 <div id="msg" role="status"></div>
 <script>
 let S=null,pin="",clave="",padre=false,tab="tienda",armado="",ocupado=false,version=0,t;
 try{clave=localStorage.getItem("clave")||""}catch{}
+const TEMAS={normal:["Normal","🏪"],navidad:["Navidad","🎄","🎄⛄🎁⭐🎅🔔"],sanvalentin:["14 de febrero","💖","💖🌹💌🍫💕🧸"],halloween:["Halloween","🎃","🎃👻🦇🕷️🍬🌙"],muertos:["Día de Muertos","💀","💀🌼🕯️🌼💀🕯️"],ninos:["Día del Niño","🎈","🎈🎉🧸🎠🎈🎉"],cumple:["Cumpleaños","🎂","🎂🎈🎁🎉🎈🎂"]};
 const $=s=>document.querySelector(s);
 const h=x=>String(x??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -49,7 +57,8 @@ const hist=()=>S.historial.map(x=>`<div class="fila"><span>${h(x.txt)}<br><small
 function editor(k,titulo){return `<h2>${titulo}</h2>`+S[k].map(x=>`<div class="fila"><span>${h(x.e||"")} ${h(x.n)}: <b>${h(x.v)} pts</b>${k=="productos"?`<br>Inventario: ${h(x.s||0)} pzas${x.s>0?(x.s<3?" ⚠️ Quedan pocas":""):" ❌ Agotado"}`:""}</span>${btn("edit-"+k,x.id,"Editar")}${btn("borra-"+k,x.id,"Borrar")}</div>`).join("")+
 `<h2 id="ft">Agregar</h2><form data-f="${k}"><input type="hidden" name="id">${k=="productos"?'<input class="n" name="e" placeholder="Emoji" aria-label="Emoji" maxlength="8">':""}<input name="n" placeholder="Nombre" aria-label="Nombre" required maxlength="60"><input class="n" name="v" type="number" min="1" max="100000" placeholder="Puntos" aria-label="Puntos" required>${k=="productos"?'<input class="n" name="s" type="number" min="0" max="10000" placeholder="Piezas" aria-label="Piezas en inventario" required>':""}<button class="p">Guardar</button></form>`}
 function pintar(){
- const tabs=padre?[["dar","Dar puntos"],["actividades","Actividades"],["productos","Inventario"],["historial","Historial"],["salir","Salir"]]:[["tienda","Tienda"],["ganar","Cómo ganar"],["historial","Mis movimientos"],["papas","🔒 Papás"]];
+ const T=TEMAS[S.tema]||TEMAS.normal;document.documentElement.dataset.tema=S.tema||"normal";$("#tit").textContent=T[1]+" Mi tiendita de premios";$("#deco").textContent=T[2]||"";
+ const tabs=padre?[["dar","Dar puntos"],["actividades","Actividades"],["productos","Inventario"],["historial","Historial"],["tema","🎨 Tema"],["salir","Salir"]]:[["tienda","Tienda"],["ganar","Cómo ganar"],["historial","Mis movimientos"],["papas","🔒 Papás"]];
  let c="";
  if(tab=="tienda")c=`<div class="grid">${S.productos.map(p=>`<div class="prod"><i>${h(p.e||"🎁")}</i><span>${h(p.n)}</span><b>${h(p.v)} pts</b><small>${p.s>0?"Quedan "+h(p.s):"Agotado"}</small>${btn("compra",p.id,!(p.s>0)?"Agotado":S.puntos>=p.v?"Comprar":"Faltan "+(p.v-S.puntos),"p",p.s>0&&S.puntos>=p.v?"":"disabled")}</div>`).join("")}</div>`+
   (S.pendientes.length?"<h2>Por recibir</h2>"+S.pendientes.map(x=>`<div class="fila"><span>${h(x.e)} ${h(x.n)}</span>Pídelo a mamá o papá</div>`).join(""):"");
@@ -59,6 +68,7 @@ function pintar(){
  if(tab=="dar")c=(S.pendientes.length?"<h2>Premios por entregar</h2>"+S.pendientes.map(x=>`<div class="fila"><span>${h(x.e)} ${h(x.n)}</span>${btn("entrega",x.id,"Entregado","p")}${btn("cancela",x.id,"Cancelar y devolver")}</div>`).join(""):"")+
   "<h2>¿Qué hizo hoy?</h2>"+S.actividades.map(a=>`<div class="fila"><span>${h(a.n)}</span>${btn("gana",a.id,"+"+h(a.v)+" pts","p")}</div>`).join("")+
   `<h2>Ajuste manual</h2><form data-f="ajuste"><input name="n" placeholder="Motivo" aria-label="Motivo" required maxlength="60"><input class="n" name="v" type="number" placeholder="+ o -" aria-label="Puntos" required><button class="p">Aplicar</button></form>`;
+ if(tab=="tema")c="<h2>Elige la decoración</h2>"+Object.entries(TEMAS).map(([k,t])=>`<div class="fila"><span>${t[1]} ${t[0]}</span>${btn("tema",k,(S.tema||"normal")==k?"✓ Activo":"Usar","p",(S.tema||"normal")==k?"disabled":"")}</div>`).join("");
  if(tab=="actividades")c=editor(tab,"Actividades");
  if(tab=="productos")c=editor(tab,"Inventario y productos");
  $("#app").innerHTML=`<div class="saldo">${padre?"Puntos de nuestra hija":"Tienes"}<b>${h(S.puntos)}</b>puntos</div><nav>${tabs.map(([k,n])=>`<button data-tab="${k}" class="${tab==k?"on":""}">${n}</button>`).join("")}</nav>${c}`}
@@ -72,7 +82,7 @@ document.addEventListener("click",e=>{
  if(["compra","borra","cancela"].includes(op)&&armado!=a+id){armado=a+id;return pintar()}
  armado="";
  if(op=="borra")guardar({op,lista,id},"Borrado");
- else guardar({op,id,visto:S.productos.find(i=>i.id==id)?.v},op=="compra"?"🎉 ¡Comprado! Pídelo a mamá o papá":"Listo")});
+ else guardar({op,id,visto:S.productos.find(i=>i.id==id)?.v},op=="compra"?"🎉 ¡Comprado! Pídelo a mamá o papá":op=="tema"?"Tema cambiado":"Listo")});
 document.addEventListener("submit",async e=>{
  e.preventDefault();const f=e.target,k=f.dataset.f,v=Object.fromEntries(new FormData(f));
  if(k=="clave"){clave=v.clave;try{S=await api("estado",null,"");try{localStorage.setItem("clave",clave)}catch{}pintar()}catch(x){aviso(x.message)}return}
